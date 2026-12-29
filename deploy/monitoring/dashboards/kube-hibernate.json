@@ -1,0 +1,640 @@
+{
+ "uid": "kube-hibernate",
+ "title": "kube-hibernate",
+ "schemaVersion": 41,
+ "version": 1,
+ "refresh": "5s",
+ "timezone": "browser",
+ "time": {
+  "from": "now-10m",
+  "to": "now"
+ },
+ "style": "dark",
+ "panels": [
+  {
+   "id": 1,
+   "title": "Model state",
+   "description": "Tier of every model over time.",
+   "type": "state-timeline",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "COLD",
+         "color": "#5B8DEF",
+         "index": 0
+        },
+        "1": {
+         "text": "WARM",
+         "color": "#F5A524",
+         "index": 1
+        },
+        "2": {
+         "text": "HOT",
+         "color": "#E5484D",
+         "index": 2
+        }
+       }
+      }
+     ],
+     "custom": {
+      "fillOpacity": 85,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "kh_model_tier",
+     "legendFormat": "{{model}}",
+     "instant": false
+    }
+   ],
+   "options": {
+    "mergeValues": true,
+    "showValue": "auto",
+    "rowHeight": 0.85
+   }
+  },
+  {
+   "id": 2,
+   "title": "Requests held",
+   "description": "",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(kh_queue_length)",
+     "legendFormat": "",
+     "instant": true
+    }
+   ],
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 3,
+   "title": "Failed requests",
+   "description": "",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 20,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "round(sum(increase(kh_router_requests_total{code!~\"2..|499\"}[$__range]))) or vector(0)",
+     "legendFormat": "",
+     "instant": true
+    }
+   ],
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 4,
+   "title": "Warm wake-ups",
+   "description": "",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 4,
+    "w": 4,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#F5A524"
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "round(sum(increase(kh_wakeups_total{tier=\"WARM\"}[$__range]))) or vector(0)",
+     "legendFormat": "",
+     "instant": true
+    }
+   ],
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 5,
+   "title": "Cold starts",
+   "description": "",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 20,
+    "y": 4,
+    "w": 4,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#5B8DEF"
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "round(sum(increase(kh_wakeups_total{tier=\"COLD\"}[$__range]))) or vector(0)",
+     "legendFormat": "",
+     "instant": true
+    }
+   ],
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 6,
+   "title": "GPU memory",
+   "description": "",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decmbytes",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 12,
+      "showPoints": "never"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "measured"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#30A46C"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "reserved by operator"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#8E8C99"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "budget"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#E5484D"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "kh_gpu_memory_used_mib",
+     "legendFormat": "measured",
+     "instant": false
+    },
+    {
+     "refId": "B",
+     "expr": "sum(kh_gpu_reserved_mib)",
+     "legendFormat": "reserved by operator",
+     "instant": false
+    },
+    {
+     "refId": "C",
+     "expr": "kh_budget_mib{kind=\"gpu\"}",
+     "legendFormat": "budget",
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "title": "Requests waiting per model",
+   "description": "",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 12,
+      "showPoints": "never"
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "kh_queue_length",
+     "legendFormat": "{{model}}",
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "title": "Time to first token",
+   "description": "",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 16,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 12,
+      "showPoints": "never"
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(kh_router_ttft_seconds_bucket[1m])))",
+     "legendFormat": "P50",
+     "instant": false
+    },
+    {
+     "refId": "B",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(kh_router_ttft_seconds_bucket[1m])))",
+     "legendFormat": "P95",
+     "instant": false
+    },
+    {
+     "refId": "C",
+     "expr": "histogram_quantile(0.99, sum by (le) (rate(kh_router_ttft_seconds_bucket[1m])))",
+     "legendFormat": "P99",
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "title": "End-to-end latency",
+   "description": "",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 16,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 12,
+      "showPoints": "never"
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(kh_router_request_seconds_bucket[1m])))",
+     "legendFormat": "P50",
+     "instant": false
+    },
+    {
+     "refId": "B",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(kh_router_request_seconds_bucket[1m])))",
+     "legendFormat": "P95",
+     "instant": false
+    },
+    {
+     "refId": "C",
+     "expr": "histogram_quantile(0.99, sum by (le) (rate(kh_router_request_seconds_bucket[1m])))",
+     "legendFormat": "P99",
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "title": "Throughput",
+   "description": "",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 16,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 12,
+      "showPoints": "never"
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (model) (rate(kh_router_requests_total[30s]))",
+     "legendFormat": "{{model}}",
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "title": "Average wake time by tier",
+   "description": "",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 24,
+    "w": 8,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 12,
+      "showPoints": "never"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "WARM"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#F5A524"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "COLD"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#5B8DEF"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (tier) (increase(kh_wake_seconds_sum[5m])) / sum by (tier) (increase(kh_wake_seconds_count[5m]))",
+     "legendFormat": "{{tier}}",
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "title": "Latest cold start, by phase",
+   "description": "",
+   "type": "bargauge",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 24,
+    "w": 8,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max by (phase) (kh_cold_phase_seconds)",
+     "legendFormat": "{{phase}}",
+     "instant": true
+    }
+   ],
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "basic",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 13,
+   "title": "vLLM generated tokens per second",
+   "description": "",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 24,
+    "w": 8,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 12,
+      "showPoints": "never"
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (model_name) (rate(vllm:generation_tokens_total[30s]))",
+     "legendFormat": "{{model_name}}",
+     "instant": false
+    }
+   ]
+  }
+ ],
+ "tags": [
+  "kube-hibernate"
+ ]
+}

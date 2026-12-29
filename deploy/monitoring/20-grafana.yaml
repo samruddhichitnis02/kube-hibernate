@@ -1,0 +1,44 @@
+# Local demo setup: anonymous read-only access and no NodePort. Use kubectl port-forward to open it.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: grafana-provisioning, namespace: kube-hibernate}
+data:
+  datasource.yaml: |
+    apiVersion: 1
+    datasources: [{name: Prometheus, uid: prom, type: prometheus, url: "http://prometheus:9090", isDefault: true, jsonData: {timeInterval: 2s}}]
+  provider.yaml: |
+    apiVersion: 1
+    providers: [{name: files, type: file, options: {path: /dashboards}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana, namespace: kube-hibernate}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: grafana}}
+  template:
+    metadata: {labels: {app: grafana}}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: grafana
+          image: docker.io/grafana/grafana:13.4.1
+          env:
+            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
+            - {name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer}
+            - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
+            - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
+            - {name: GF_PLUGINS_PREINSTALL_DISABLED, value: "true"}
+          ports: [{containerPort: 3000}]
+          resources: {requests: {memory: 100Mi}, limits: {memory: 400Mi}}
+          volumeMounts:
+            - {name: p, mountPath: /etc/grafana/provisioning/datasources/ds.yaml, subPath: datasource.yaml}
+            - {name: p, mountPath: /etc/grafana/provisioning/dashboards/p.yaml, subPath: provider.yaml}
+            - {name: d, mountPath: /dashboards}
+      volumes: [{name: p, configMap: {name: grafana-provisioning}}, {name: d, configMap: {name: grafana-dashboards}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: grafana, namespace: kube-hibernate}
+spec: {selector: {app: grafana}, ports: [{port: 3000}]}

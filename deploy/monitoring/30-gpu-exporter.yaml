@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: gpu-exporter, namespace: kube-hibernate}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: gpu-exporter}}
+  template:
+    metadata: {labels: {app: gpu-exporter, monitored: "true"}}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: gpu-exporter
+          image: kh.local/gpu-exporter:dev
+          imagePullPolicy: Never
+          env: [{name: NVIDIA_VISIBLE_DEVICES, value: all}, {name: NVIDIA_DRIVER_CAPABILITIES, value: utility}]
+          ports: [{name: metrics, containerPort: 9400}]
+          resources: {requests: {memory: 16Mi}, limits: {memory: 128Mi}}
