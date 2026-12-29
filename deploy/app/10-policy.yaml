@@ -1,0 +1,14 @@
+# Cluster-wide tiering settings. The operator applies changes without a restart.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: tiering-policy, namespace: kube-hibernate}
+data:
+  mode: tiered              # tiered | scale-to-zero | swap | always-on
+  gpuBudgetMiB: "4800"      # what models may use together; see docs/DESIGN.md
+  ramBudgetMiB: "7900"      # three live models at 2600 each
+  minHot: 5s                # a busy model keeps its place at least this long
+  maxConcurrentStarts: "1"  # cold starts are CPU heavy
+  rateWindow: 60s
+  popularRate: "20"         # requests/minute from which a model counts as popular
+  popularFactor: "2"        # popular models stay HOT this many times longer
+  maxQueue: "200"

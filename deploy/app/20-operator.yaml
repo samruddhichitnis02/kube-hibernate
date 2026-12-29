@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: operator, namespace: kube-hibernate}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: operator, namespace: kube-hibernate}
+rules:
+  - {apiGroups: [kubehibernate.io], resources: [modeldeployments], verbs: [get, list, watch]}
+  - {apiGroups: [kubehibernate.io], resources: [modeldeployments/status], verbs: [get, update, patch]}
+  - {apiGroups: [kubehibernate.io], resources: [modeldeployments/finalizers], verbs: [update]}
+  - {apiGroups: [""], resources: [pods], verbs: [get, list, watch, create, delete]}
+  - {apiGroups: [""], resources: [pods/log], verbs: [get]}
+  - {apiGroups: [""], resources: [services], verbs: [get, list, watch, create, update, patch]}
+  - {apiGroups: [""], resources: [configmaps], verbs: [get, list, watch]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: operator, namespace: kube-hibernate}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: operator}
+subjects: [{kind: ServiceAccount, name: operator, namespace: kube-hibernate}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: operator, namespace: kube-hibernate}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}   # exactly one operator may own the GPU budget
+  selector: {matchLabels: {app: operator}}
+  template:
+    metadata: {labels: {app: operator, monitored: "true"}}
+    spec:
+      serviceAccountName: operator
+      securityContext: {runAsNonRoot: true, runAsUser: 65532}
+      containers:
+        - name: operator
+          image: kh.local/operator:dev
+          imagePullPolicy: Never
+          args: [--namespace=kube-hibernate, --gpu-total-mib=6144]
+          ports: [{name: metrics, containerPort: 8080}, {name: api, containerPort: 9090}]
+          readinessProbe: {httpGet: {path: /readyz, port: 8081}, periodSeconds: 2}
+          livenessProbe: {httpGet: {path: /healthz, port: 8081}, periodSeconds: 10}
+          resources: {requests: {cpu: 100m, memory: 64Mi}, limits: {memory: 256Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: operator, namespace: kube-hibernate}
+spec:
+  selector: {app: operator}
+  ports: [{name: api, port: 9090}]

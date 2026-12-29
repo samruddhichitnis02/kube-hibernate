@@ -1,0 +1,66 @@
+# Four models. Only about two fit on the 6 GB GPU at once, and about three in CPU RAM.
+# hostMemoryMiB is the real RAM cost measured on this machine (with compressed swap).
+apiVersion: kubehibernate.io/v1alpha1
+kind: ModelDeployment
+metadata: {name: qwen25, namespace: kube-hibernate}
+spec:
+  modelName: qwen2.5-0.5b
+  modelPath: /models/Qwen2.5-0.5B-Instruct
+  modelVersion: v1
+  gpuMemoryPercent: 34
+  warmGPUMemoryMiB: 240
+  hostMemoryMiB: 2600
+  minReplicas: 0
+  maxReplicas: 1
+  targetInFlight: 8
+  hotIdleTimeout: 15s
+  warmIdleTimeout: 120s
+  priority: 0
+  loadFormat: runai_streamer
+  image: docker.io/vllm/vllm-openai:v0.36.0-x86_64
+  extraArgs: [--max-model-len, "2048", --max-num-seqs, "8", --sleep-mode-offload-cudagraph]
+---
+apiVersion: kubehibernate.io/v1alpha1
+kind: ModelDeployment
+metadata: {name: qwen3, namespace: kube-hibernate}
+spec:
+  modelName: qwen3-0.6b
+  modelPath: /models/Qwen3-0.6B
+  modelVersion: v1
+  gpuMemoryPercent: 34
+  warmGPUMemoryMiB: 240
+  hostMemoryMiB: 2600
+  hotIdleTimeout: 15s
+  warmIdleTimeout: 120s
+  image: docker.io/vllm/vllm-openai:v0.36.0-x86_64
+  extraArgs: [--max-model-len, "2048", --max-num-seqs, "8", --sleep-mode-offload-cudagraph]
+---
+apiVersion: kubehibernate.io/v1alpha1
+kind: ModelDeployment
+metadata: {name: coder, namespace: kube-hibernate}
+spec:
+  modelName: qwen2.5-coder-0.5b
+  modelPath: /models/Qwen2.5-Coder-0.5B-Instruct
+  modelVersion: v1
+  gpuMemoryPercent: 34
+  warmGPUMemoryMiB: 240
+  hostMemoryMiB: 2600
+  hotIdleTimeout: 15s
+  warmIdleTimeout: 120s
+  image: docker.io/vllm/vllm-openai:v0.36.0-x86_64
+  extraArgs: [--max-model-len, "2048", --max-num-seqs, "8", --sleep-mode-offload-cudagraph]
+---
+apiVersion: kubehibernate.io/v1alpha1
+kind: ModelDeployment
+metadata: {name: smollm, namespace: kube-hibernate}
+spec:
+  modelName: smollm2-360m
+  modelPath: /models/SmolLM2-360M-Instruct
+  modelVersion: v1
+  gpuMemoryPercent: 34
+  warmGPUMemoryMiB: 240
+  hostMemoryMiB: 2600
+  hotIdleTimeout: 15s
+  warmIdleTimeout: 120s
+  image: docker.io/vllm/vllm-openai:v0.36.0-x86_64
+  extraArgs: [--max-model-len, "2048", --max-num-seqs, "8", --sleep-mode-offload-cudagraph]

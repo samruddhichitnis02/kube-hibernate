@@ -1,0 +1,25 @@
+# vLLM pods expose /sleep and /wake_up on the same port as inference.
+# Only the operator, the router and Prometheus may connect to them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: models-internal-only, namespace: kube-hibernate}
+spec:
+  podSelector: {matchLabels: {kubehibernate.io/managed: "true"}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchExpressions: [{key: app, operator: In, values: [operator, router, prometheus]}]}
+      ports: [{port: 8000}]
+---
+# The lease API can start and stop models, so only the router may use it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: operator-internal-only, namespace: kube-hibernate}
+spec:
+  podSelector: {matchLabels: {app: operator}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: router}}}]
+      ports: [{port: 9090}]
+    - from: [{podSelector: {matchLabels: {app: prometheus}}}]
+      ports: [{port: 8080}]

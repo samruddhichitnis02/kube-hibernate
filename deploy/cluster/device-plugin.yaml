@@ -1,0 +1,37 @@
+# NVIDIA device plugin. Time-slicing advertises the single GPU as 8 shares.
+# Shares carry no memory limit: the operator's own GPU memory budget does that job.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: nvidia-device-plugin, namespace: kube-system}
+data:
+  config.yaml: |
+    version: v1
+    sharing:
+      timeSlicing:
+        resources:
+          - name: nvidia.com/gpu
+            replicas: 8
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: nvidia-device-plugin, namespace: kube-system}
+spec:
+  selector: {matchLabels: {app: nvidia-device-plugin}}
+  template:
+    metadata: {labels: {app: nvidia-device-plugin}}
+    spec:
+      priorityClassName: system-node-critical
+      containers:
+        - name: plugin
+          image: nvcr.io/nvidia/k8s-device-plugin:__VERSION__
+          env:
+            - {name: CONFIG_FILE, value: /config/config.yaml}
+            - {name: NVIDIA_VISIBLE_DEVICES, value: all}
+            - {name: NVIDIA_DRIVER_CAPABILITIES, value: "utility,compute"}
+          securityContext: {privileged: true}
+          volumeMounts:
+            - {name: sock, mountPath: /var/lib/kubelet/device-plugins}
+            - {name: config, mountPath: /config}
+      volumes:
+        - {name: sock, hostPath: {path: /var/lib/kubelet/device-plugins}}
+        - {name: config, configMap: {name: nvidia-device-plugin}}

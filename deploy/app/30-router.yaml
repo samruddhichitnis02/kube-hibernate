@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: router, namespace: kube-hibernate}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: router}}
+  template:
+    metadata: {labels: {app: router, monitored: "true"}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 35
+      securityContext: {runAsNonRoot: true, runAsUser: 65532}
+      containers:
+        - name: router
+          image: kh.local/router:dev
+          imagePullPolicy: Never
+          args: [--wait-timeout=180s]
+          ports: [{name: http, containerPort: 8000}, {name: metrics, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8000}, periodSeconds: 2}
+          resources: {requests: {cpu: 100m, memory: 32Mi}, limits: {memory: 256Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+---
+# The only service of this project that is reachable from outside the cluster.
+apiVersion: v1
+kind: Service
+metadata: {name: router, namespace: kube-hibernate}
+spec:
+  type: NodePort
+  selector: {app: router}
+  ports: [{name: http, port: 8000, nodePort: 30080}]
