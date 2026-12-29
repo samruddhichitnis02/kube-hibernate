@@ -1,0 +1,4 @@
+defaultBaseImage: gcr.io/distroless/static-debian12:nonroot
+baseImageOverrides:
+  # nvidia-smi is a glibc program, injected by the NVIDIA runtime.
+  kube-hibernate/cmd/gpu-exporter: gcr.io/distroless/base-debian12:latest
