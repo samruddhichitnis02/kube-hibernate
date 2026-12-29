@@ -1,0 +1,15 @@
+{
+ "model": "smollm2-360m",
+ "loader": "auto",
+ "rep": 3,
+ "phases": {
+  "container_start": 1.3627812000000001,
+  "engine_init": 24.33713075,
+  "process_init": 27.742252764,
+  "scheduling": 0.0212569,
+  "server_ready": 0.203423901,
+  "weight_loading": 4.707673,
+  "first_token": 0.10060000000000002
+ },
+ "ttft": 58.4786
+}

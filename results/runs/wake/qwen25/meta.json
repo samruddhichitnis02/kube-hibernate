@@ -1,0 +1,10 @@
+{
+ "model": "qwen2.5-0.5b",
+ "start": 1798569029.4743145,
+ "end": 1798569088.7687953,
+ "drift_s": 0.0,
+ "requests": 20,
+ "ok": 20,
+ "extra": null,
+ "attempt": 0
+}

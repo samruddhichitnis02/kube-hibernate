@@ -1,0 +1,15 @@
+{
+ "model": "smollm2-360m",
+ "loader": "runai_streamer",
+ "rep": 2,
+ "phases": {
+  "container_start": 1.582550216,
+  "engine_init": 22.849749563,
+  "process_init": 23.575571645,
+  "scheduling": 0.116168101,
+  "server_ready": 0.208500101,
+  "weight_loading": 6.351166,
+  "first_token": 0.06739999999999213
+ },
+ "ttft": 54.7542
+}

@@ -1,0 +1,10 @@
+{
+ "model": "smollm2-360m",
+ "start": 1798569407.1065915,
+ "end": 1798569466.5122783,
+ "drift_s": 0.0,
+ "requests": 20,
+ "ok": 20,
+ "extra": null,
+ "attempt": 0
+}

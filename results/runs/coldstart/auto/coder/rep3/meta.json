@@ -1,0 +1,15 @@
+{
+ "model": "qwen2.5-coder-0.5b",
+ "loader": "auto",
+ "rep": 3,
+ "phases": {
+  "container_start": 1.516282297,
+  "engine_init": 19.735761462,
+  "process_init": 25.311680031,
+  "scheduling": 0.0189928,
+  "server_ready": 0.558646599,
+  "weight_loading": 4.959455,
+  "first_token": 0.24450000000000216
+ },
+ "ttft": 52.357
+}

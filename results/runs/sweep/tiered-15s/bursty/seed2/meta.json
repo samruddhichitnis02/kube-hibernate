@@ -1,0 +1,26 @@
+{
+ "policy": "tiered",
+ "workload": "bursty",
+ "seed": 2,
+ "hot_idle": "15s",
+ "warm_idle": "120s",
+ "duration": 300,
+ "config": {
+  "mode": "tiered",
+  "gpuBudgetMiB": "4800",
+  "ramBudgetMiB": "7900",
+  "minHot": "5s",
+  "maxConcurrentStarts": "1",
+  "rateWindow": "60s",
+  "popularRate": "20",
+  "popularFactor": "2",
+  "maxQueue": "200"
+ },
+ "start": 1798579237.075347,
+ "end": 1798579650.773131,
+ "drift_s": 0.0,
+ "requests": 396,
+ "ok": 396,
+ "extra": null,
+ "attempt": 0
+}

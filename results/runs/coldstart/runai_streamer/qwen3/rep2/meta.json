@@ -1,0 +1,15 @@
+{
+ "model": "qwen3-0.6b",
+ "loader": "runai_streamer",
+ "rep": 2,
+ "phases": {
+  "container_start": 1.760393785,
+  "engine_init": 5.579039257,
+  "process_init": 24.972944878,
+  "scheduling": 0.016718799,
+  "server_ready": 2.00101172,
+  "weight_loading": 4.182721,
+  "first_token": 0.2868999999999957
+ },
+ "ttft": 38.8058
+}

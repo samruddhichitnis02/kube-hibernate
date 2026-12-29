@@ -1,0 +1,14 @@
+{
+ "model": "qwen2.5-0.5b",
+ "rep": 3,
+ "start": 1798569831.634552,
+ "end": 1798569921.603481,
+ "drift_s": 0.0,
+ "requests": 133,
+ "ok": 133,
+ "extra": {
+  "killed_at": 1798569847.458658,
+  "pod": "pod/qwen25-923ec0"
+ },
+ "attempt": 0
+}

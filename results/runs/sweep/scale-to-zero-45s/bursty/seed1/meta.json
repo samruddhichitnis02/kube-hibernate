@@ -1,0 +1,26 @@
+{
+ "policy": "scale-to-zero",
+ "workload": "bursty",
+ "seed": 1,
+ "hot_idle": "45s",
+ "warm_idle": "120s",
+ "duration": 300,
+ "config": {
+  "mode": "scale-to-zero",
+  "gpuBudgetMiB": "4800",
+  "ramBudgetMiB": "7900",
+  "minHot": "5s",
+  "maxConcurrentStarts": "1",
+  "rateWindow": "60s",
+  "popularRate": "20",
+  "popularFactor": "2",
+  "maxQueue": "200"
+ },
+ "start": 1798575807.5405307,
+ "end": 1798576244.0276766,
+ "drift_s": 0.0,
+ "requests": 364,
+ "ok": 364,
+ "extra": null,
+ "attempt": 0
+}

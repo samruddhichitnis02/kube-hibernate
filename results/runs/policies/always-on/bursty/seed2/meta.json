@@ -1,0 +1,26 @@
+{
+ "policy": "always-on",
+ "workload": "bursty",
+ "seed": 2,
+ "hot_idle": "15s",
+ "warm_idle": "120s",
+ "duration": 300,
+ "config": {
+  "mode": "always-on",
+  "gpuBudgetMiB": "4800",
+  "ramBudgetMiB": "7900",
+  "minHot": "5s",
+  "maxConcurrentStarts": "1",
+  "rateWindow": "60s",
+  "popularRate": "20",
+  "popularFactor": "2",
+  "maxQueue": "200"
+ },
+ "start": 1798571177.0901978,
+ "end": 1798571476.53532,
+ "drift_s": 0.0,
+ "requests": 396,
+ "ok": 334,
+ "extra": null,
+ "attempt": 0
+}
