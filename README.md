@@ -141,7 +141,7 @@ Every number can be changed: per model in [50-models.yaml](deploy/app/50-models.
 
 | | |
 |---|---|
-| Computer | Laptop, NVIDIA RTX 3060 Laptop GPU with 6 GB, 16 GB RAM |
+| Computer | One NVIDIA GPU with 6 GB of memory, 16 GB RAM |
 | System | Windows 11, WSL2 (10 GB RAM, 4 CPU cores), Ubuntu 24.04 |
 | Software | k3s 1.37.4, vLLM 0.36.0, NVIDIA device plugin 0.20.2, Go 1.27.5, Prometheus 3.17.0, Grafana 13.4.1 |
 | Models | Qwen2.5 0.5B, Qwen3 0.6B, Qwen2.5 Coder 0.5B, SmolLM2 360M (all "Instruct" or chat models) |
