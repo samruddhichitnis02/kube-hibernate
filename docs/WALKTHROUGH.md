@@ -127,11 +127,3 @@ curl http://127.0.0.1:30080/v1/chat/completions -H 'content-type: application/js
 ```
 
 The headers `X-KH-Tier`, `X-KH-Queue-Ms` and `X-KH-Wake-Ms` show what the request had to wait for.
-
-## 8. Questions to practise
-
-1. Why is the operator limited to one replica? *It owns the one GPU budget. Two owners could both spend it.*
-2. Why does a stopping pod still count? *Its memory is free only when the process is gone.*
-3. Why not evict a busy model at once? *That would cut or delay running answers. It is drained first.*
-4. Why does WARM still use some GPU memory? *The CUDA context of the process stays there.*
-5. Why is a fast loader not enough? *Weight loading is only one part of a cold start. See the phase chart in the README.*
