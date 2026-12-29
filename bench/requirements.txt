@@ -1,0 +1,6 @@
+aiohttp==3.*
+numpy==2.*
+matplotlib==3.*
+pillow==12.*
+pytest==9.*
+PyYAML==6.*
