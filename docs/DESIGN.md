@@ -60,8 +60,8 @@ is protected for `minHot` after it became HOT, so two busy models do not throw e
 
 **Popular models** (at least `popularRate` requests per minute) stay HOT `popularFactor` times longer.
 
-**Two budgets.** GPU memory limits HOT models. CPU RAM limits HOT plus WARM models. If RAM is short, the WARM model that
-was unused for the longest time is stopped first.
+**Two budgets.** GPU memory limits HOT models. CPU RAM limits HOT plus WARM models. If RAM is short, the WARM model with the
+lowest request rate is stopped first. If two rates are equal, the one that was unused for longest goes first.
 
 ### Memory is counted before it is used
 A starting or waking model counts with its full HOT memory from the first moment, and a stopping model counts until its
@@ -76,11 +76,23 @@ pod is gone. The real use is always at or below the number in the books.
 * Making room for a cold start also reserves the start slot. Otherwise a second model would push someone out and then
   wait for its turn, while that place on the GPU stays empty.
 
-### The rule for CPU RAM ignores popularity
-* If RAM is short, the WARM model that was unused for the longest time is stopped, whatever its request rate is.
-* **Alternative:** protect popular models, as the GPU rule does.
-* **What the measurements show:** a popular model can be stopped during a short pause and then needs a full cold start.
-  This happened early in the slowest HOT/WARM/COLD run. Using the request rate here too is the next change to try.
+### If RAM is short, the least popular WARM model is stopped
+* The request rate of the last 60 seconds (`rateWindow`) decides. "Unused for longest" only breaks ties. Models with
+  waiting requests and models protected by `minReplicas` are never chosen.
+* **Alternative, used in the first version:** always stop the model that was unused for longest. A popular model could
+  then be stopped during a short pause, and needed a full cold start right after it.
+* **Effect:** no measurable gain overall. Experiment 1 with bursty traffic rose from 60% to 68% fast answers, but fast
+  switching fell from 47% to 41%, and the idle-time test fell at all four settings. Over all 15 bursty runs the share was
+  66% before and 58% after.
+* **Why so little changes:** three models fit in RAM and up to two of them are HOT, so usually only one is WARM. Only 8 of
+  72 stops had more than one candidate. With one candidate both rules do the same. At the 120 s setting there was never a
+  choice, and the result still moved from 67% to 50%, so differences of this size come from the session and not
+  from the rule.
+* **Why the rule stays:** with a choice, it never stopped the most popular model (the old rule did 3 times). It costs
+  nothing, and it matters more on a machine where more models fit in RAM.
+* **Not tried:** also considering idle HOT models when the only WARM model is popular, or keeping one popular model
+  always alive with `minReplicas`. The first would add choices, but it takes a model off the GPU.
+* The numbers come from `ram_rule` in `results/summary.json`. The runs with the old rule are in `results/runs_old_rule`.
 
 ## Router
 

@@ -120,3 +120,27 @@ A third bug was found by reading the code: memory promised to a waiting model co
   restarted kubelet read this as 2,537 millicores for each pod. Four such pods need more than the 4 CPUs of the machine.
 * **Fix.** k3s is only restarted if one of its settings changed. After such a restart, the running pods are created
   again, which gives them the right weight. Both cases were tested.
+
+## 21. A better rule for full RAM did not make the results better
+* **Problem.** In one HOT/WARM/COLD run of experiment 1 the typical wait was 27.6 s, against about 0.5 s in the other two.
+  The most popular model had been stopped because it was the one unused for longest.
+* **Change.** The least popular WARM model is now stopped first. Eight new test cases cover the rule. Four of them fail
+  with the old code. Experiments 1 and 6 were measured again.
+* **Result.** Experiment 1 looked like a clear success with bursty traffic: the mean typical wait fell from 9.6 s to
+  0.49 s. Experiment 6 did not confirm it. With the same settings, one of its runs had a typical wait of 17.5 s again.
+* **Cause.** Every stop decision was checked against the recorded states. In 64 of 72 stops with bursty traffic there was
+  at most one WARM model to choose from, so the rule could not change anything. Three runs per setting are too few to
+  separate a small effect from the normal differences between sessions.
+* **Kept.** The new rule stays, and the README shows both rules side by side (experiment 7).
+* **Not recorded again.** The Grafana recording was made with the old rule.
+
+## 22. Browsers on the same laptop changed the measurements
+* **Problem 1.** During four always-on runs a browser used up to about 280 MiB of GPU memory. `nvidia-smi` counts all
+  programs, so always-on seemed to need more memory than it does.
+* **Problem 2.** At 18:21 another browser was opened. From then on full starts took 84 to 108 s instead of about 60 s, and
+  62 requests in the first three runs of experiment 6 hit the 3-minute limit of the router. Windows had about 1 GB of
+  free RAM and moved thousands of memory pages per second. After the browser was closed, this stopped, and the next
+  starts took 48 to 67 s.
+* **Fix.** All affected runs were measured again with the browsers closed: four always-on runs, the third fast-switching
+  run of HOT/WARM/COLD, and all of experiment 6. A script logged every 30 seconds that no browser was open. The
+  runs were chosen by the time the browser was open, not by their result.

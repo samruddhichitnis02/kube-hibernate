@@ -20,6 +20,9 @@ Four ways of sharing the GPU got exactly the same requests. This is the bursty t
 | Longest waits (P99) | {{policies/always-on/bursty/ttft_p99/mean|secs}} | {{policies/scale-to-zero/bursty/ttft_p99/mean|secs}} | {{policies/swap/bursty/ttft_p99/mean|secs}} | **{{policies/tiered/bursty/ttft_p99/mean|secs}}** |
 | Mean GPU memory in use | {{policies/always-on/bursty/gpu_mean_mib/mean|gib}} | {{policies/scale-to-zero/bursty/gpu_mean_mib/mean|gib}} | {{policies/swap/bursty/gpu_mean_mib/mean|gib}} | **{{policies/tiered/bursty/gpu_mean_mib/mean|gib}}** |
 
+The longest waits (P99) come from full model starts: on this laptop only 3 of the 4 models fit in RAM, so a request for
+the 4th model sometimes has to wait for a full start.
+
 | Other measurements | Result |
 |---|---:|
 | Waking a sleeping model (median of {{wake/all/n|int}}) | {{wake/all/wake_p50|secs}} |
@@ -42,6 +45,8 @@ Four ways of sharing the GPU got exactly the same requests. This is the bursty t
 
 * **Sleeping models make most of the difference.** With HOT/WARM/COLD, {{policies/tiered/bursty/fast_pct/mean|pct}} of all requests got their first word within
   `2 s`. Swap reached {{policies/swap/bursty/fast_pct/mean|pct}} with almost the same amount of GPU memory.
+* **The typical wait changes from run to run.** Here it was {{policies/tiered/bursty/ttft_p50/mean|secs}}. Three more runs with the same settings, in
+  experiment 6, gave {{sweep/tiered-15s/ttft_p50/min|secs}} in the best and {{sweep/tiered-15s/ttft_p50/max|secs}} in the worst run.
 * **Waking up takes less than a second.** A full start takes most of a minute.
 * **The longest waits stay long.** Only three of the four models fit in normal memory. A request for the fourth one can
   still wait for a full start, and sometimes it first has to wait for another model's start.
@@ -132,7 +137,7 @@ tested alone.
 | What if the GPU is full? | Another model goes to sleep. Idle models go first, then low priority, then less popular, then longest unused |
 | Can a model be put to sleep while it is answering? | No. It finishes its answers first |
 | Who is served first? | The request that has waited longest |
-| What if normal memory is full? | The WARM model that was unused for longest is stopped |
+| What if normal memory is full? | The least popular WARM model is stopped. If two are equally popular, the one that was unused for longest |
 
 Every number can be changed: per model in [50-models.yaml](deploy/app/50-models.yaml), for the cluster in
 [10-policy.yaml](deploy/app/10-policy.yaml). [DESIGN.md](docs/DESIGN.md) gives the reason for each rule.
@@ -175,10 +180,9 @@ Every policy ran 3 times per traffic type. Charts show the mean, and a thin blac
 the top means that some requests never got an answer.*
 
 **Bursty traffic.** The typical wait was {{policies/tiered/bursty/ttft_p50/mean|secs}} with HOT/WARM/COLD, {{policies/swap/bursty/ttft_p50/mean|secs}} with swap and
-{{policies/scale-to-zero/bursty/ttft_p50/mean|secs}} with scale-to-zero. The three HOT/WARM/COLD runs were very different: {{policies/tiered/bursty/ttft_p50/min|secs}} in the best and
-{{policies/tiered/bursty/ttft_p50/max|secs}} in the worst run. In the worst run, the most popular model was stopped early to free normal memory, and its
-requests piled up until it had started again. The rule for normal memory only looks at how long a model was unused. It
-does not look at how popular the model is.
+{{policies/scale-to-zero/bursty/ttft_p50/mean|secs}} with scale-to-zero. The three HOT/WARM/COLD runs were close together, from {{policies/tiered/bursty/ttft_p50/min|secs}} to
+{{policies/tiered/bursty/ttft_p50/max|secs}}. The most popular model was never stopped to free normal memory in these three runs. In other runs it was, and
+then its requests pile up until it has started again. Experiment 7 looks at this.
 
 **Fast switching.** Here all four models are needed again and again, but only three fit in normal memory. HOT/WARM/COLD
 gave {{policies/tiered/switching/fast_pct/mean|pct}} fast answers, swap {{policies/swap/switching/fast_pct/mean|pct}} and scale-to-zero {{policies/scale-to-zero/switching/fast_pct/mean|pct}}. Always-on gave {{policies/always-on/switching/fast_pct/mean|pct}}, but it left all other requests
@@ -315,16 +319,49 @@ If a model stays HOT longer, answers are faster, but it holds GPU memory longer.
 
 *The same runs, shown for each idle time.*
 
-* **HOT/WARM/COLD hardly depends on this setting.** Between `3 s` and `120 s`, the share of fast answers stayed between
-  {{sweep/tiered-120s/fast_pct/mean|pct}} and {{sweep/tiered-45s/fast_pct/mean|pct}}. A wrong guess costs little, because waking up is so quick.
+* **No idle time is clearly best for HOT/WARM/COLD.** The share of fast answers was between {{sweep/tiered-120s/fast_pct/mean|pct}} with `120 s` and
+  {{sweep/tiered-45s/fast_pct/mean|pct}} with `45 s`. Runs with the same setting differ by more than that, as the thin lines show.
 * **A short time saves some GPU memory.** With `3 s` the mean use was {{sweep/tiered-3s/gpu_mean_mib/mean|gib}}, with `120 s` {{sweep/tiered-120s/gpu_mean_mib/mean|gib}}.
 * **For scale-to-zero the choice matters more.** Its GPU memory grew from {{sweep/scale-to-zero-15s/gpu_mean_mib/mean|gib}} at `15 s` to {{sweep/scale-to-zero-120s/gpu_mean_mib/mean|gib}} at
   `120 s`, but its share of fast answers only rose from {{sweep/scale-to-zero-15s/fast_pct/mean|pct}} to {{sweep/scale-to-zero-120s/fast_pct/mean|pct}}.
 * With `120 s`, scale-to-zero behaves almost like swap: every model that was stopped was pushed out by another one before
   its idle time was over.
+* With `15 s`, one scale-to-zero run left {{sweep/scale-to-zero-15s/failed/max|int}} requests without an answer. They had waited for the full `180 s` that the
+  router allows. All other runs of this experiment answered every request.
 
-All points of this test were measured in one session. It is a different session from experiment 1, so the numbers for
-`15 s` differ a little.
+All points of this test were measured in one session. Experiment 1 also used `15 s`, but in another session, and
+HOT/WARM/COLD gave more fast answers there: {{policies/tiered/bursty/fast_pct/mean|pct}} against {{sweep/tiered-15s/fast_pct/mean|pct}}. This shows how much results can differ between sessions.
+
+## Experiment 7: which sleeping model should be stopped?
+
+When normal memory is full, one sleeping model must be stopped. The first version stopped the model that was unused for
+longest. The current version stops the least popular one. We measured HOT/WARM/COLD with both rules.
+
+| | Fast answers, old rule | Fast answers, new rule | Typical wait, old rule | Typical wait, new rule | Stops with a choice, new rule |
+|---|---:|---:|---:|---:|---:|
+| Experiment 1, bursty | {{ram_rule/old/exp1_bursty/fast_pct/mean|pct}} | {{ram_rule/new/exp1_bursty/fast_pct/mean|pct}} | {{ram_rule/old/exp1_bursty/ttft_p50/mean|secs}} | {{ram_rule/new/exp1_bursty/ttft_p50/mean|secs}} | {{ram_rule/new/exp1_bursty/ram/with_choice|int}} of {{ram_rule/new/exp1_bursty/ram/stops|int}} |
+| Experiment 1, fast switching | {{ram_rule/old/exp1_switching/fast_pct/mean|pct}} | {{ram_rule/new/exp1_switching/fast_pct/mean|pct}} | {{ram_rule/old/exp1_switching/ttft_p50/mean|secs}} | {{ram_rule/new/exp1_switching/ttft_p50/mean|secs}} | {{ram_rule/new/exp1_switching/ram/with_choice|int}} of {{ram_rule/new/exp1_switching/ram/stops|int}} |
+| Experiment 6, `3 s` | {{ram_rule/old/sweep_3s/fast_pct/mean|pct}} | {{ram_rule/new/sweep_3s/fast_pct/mean|pct}} | {{ram_rule/old/sweep_3s/ttft_p50/mean|secs}} | {{ram_rule/new/sweep_3s/ttft_p50/mean|secs}} | {{ram_rule/new/sweep_3s/ram/with_choice|int}} of {{ram_rule/new/sweep_3s/ram/stops|int}} |
+| Experiment 6, `15 s` | {{ram_rule/old/sweep_15s/fast_pct/mean|pct}} | {{ram_rule/new/sweep_15s/fast_pct/mean|pct}} | {{ram_rule/old/sweep_15s/ttft_p50/mean|secs}} | {{ram_rule/new/sweep_15s/ttft_p50/mean|secs}} | {{ram_rule/new/sweep_15s/ram/with_choice|int}} of {{ram_rule/new/sweep_15s/ram/stops|int}} |
+| Experiment 6, `45 s` | {{ram_rule/old/sweep_45s/fast_pct/mean|pct}} | {{ram_rule/new/sweep_45s/fast_pct/mean|pct}} | {{ram_rule/old/sweep_45s/ttft_p50/mean|secs}} | {{ram_rule/new/sweep_45s/ttft_p50/mean|secs}} | {{ram_rule/new/sweep_45s/ram/with_choice|int}} of {{ram_rule/new/sweep_45s/ram/stops|int}} |
+| Experiment 6, `120 s` | {{ram_rule/old/sweep_120s/fast_pct/mean|pct}} | {{ram_rule/new/sweep_120s/fast_pct/mean|pct}} | {{ram_rule/old/sweep_120s/ttft_p50/mean|secs}} | {{ram_rule/new/sweep_120s/ttft_p50/mean|secs}} | {{ram_rule/new/sweep_120s/ram/with_choice|int}} of {{ram_rule/new/sweep_120s/ram/stops|int}} |
+| **All bursty runs** | {{ram_rule/old/all_bursty/fast_pct/mean|pct}} | {{ram_rule/new/all_bursty/fast_pct/mean|pct}} | {{ram_rule/old/all_bursty/ttft_p50/mean|secs}} | {{ram_rule/new/all_bursty/ttft_p50/mean|secs}} | {{ram_rule/new/all_bursty/ram/with_choice|int}} of {{ram_rule/new/all_bursty/ram/stops|int}} |
+
+*Mean of the runs. A fast answer begins within `2 s`. The last column shows how often the rule could choose between
+several sleeping models.*
+
+* **The new rule did not make answers faster overall.** Experiment 1 improved with bursty traffic. Fast switching and all
+  four settings of experiment 6 got worse.
+* **The rule almost never has a choice.** In {{ram_rule/new/all_bursty/ram/stops|int}} stops with bursty traffic, only {{ram_rule/new/all_bursty/ram/with_choice|int}} had more than one sleeping model to choose from.
+  In all other cases both rules stop the same model.
+* **So most of the difference is not caused by the rule.** With `120 s` there was never a choice, under either rule, and
+  the share of fast answers still changed from {{ram_rule/old/sweep_120s/fast_pct/mean|pct}} to {{ram_rule/new/sweep_120s/fast_pct/mean|pct}}. The two rules were measured in different sessions, and full
+  starts were slower in the second one: {{ram_rule/old/all_bursty/wake_cold_p50/mean|secs}} before and {{ram_rule/new/all_bursty/wake_cold_p50/mean|secs}} after.
+* **When there is a choice, the new rule does what it should.** The old rule stopped the most popular model {{ram_rule/old/all_bursty/ram/popular_with_choice|int}} times
+  although another one was available. The new rule did this {{ram_rule/new/all_bursty/ram/popular_with_choice|int}} times. But the most popular model was still stopped {{ram_rule/new/all_bursty/ram/popular|int}} times
+  because it was the only one asleep.
+
+More normal memory would help more than a better rule: with room for all four models, none would have to be stopped.
 
 ## Live dashboard
 
