@@ -226,7 +226,7 @@ def tradeoff(s):
         pts = sweep_points(s, p)
         ax.plot([v["gpu_gib_s"]["mean"] for _, v in pts], [v["ttft_mean"]["mean"] for _, v in pts], color=POLICY[p], lw=2, marker="o", ms=8, mec="white", mew=1.5, label=POLICY_NAME[p])
         for t, v in pts:
-            below = t == 45  # 45 s and 120 s lie close together
+            below = t == 45 or (p, t) == ("scale-to-zero", 120)  # keeps the labels away from the line and the swap marker
             ax.annotate(f"{t:g} s", (v["gpu_gib_s"]["mean"], v["ttft_mean"]["mean"]), xytext=(0, -18 if below else 10), textcoords="offset points", ha="center", fontsize=9.5, color=INK2)
     v = s["policies"]["swap"]["bursty"]
     ax.plot(v["gpu_gib_s"]["mean"], v["ttft_mean"]["mean"], "D", color=POLICY["swap"], ms=11, mfc="none", mec=POLICY["swap"], mew=2, label=POLICY_NAME["swap"], ls="none")

@@ -5,12 +5,15 @@ import gzip
 import json
 import os
 import statistics as st
+from datetime import datetime
 
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNS = os.environ.get("KH_RESULTS") or os.path.join(ROOT, "results", "runs")
 OUT = os.path.join(ROOT, "results")
+OLD_RULE = os.path.join(OUT, "runs_old_rule")  # HOT/WARM/COLD runs with the earlier rule for full RAM
+MOST_POPULAR = "qwen2.5-0.5b"
 POLICIES = ["always-on", "scale-to-zero", "swap", "tiered"]
 PHASES = ["scheduling", "container_start", "process_init", "weight_loading", "engine_init", "server_ready", "first_token"]
 FAST = 2.0  # seconds; "fast answer" limit for the first token
@@ -30,8 +33,8 @@ def load(path):
     return {"path": path, "meta": meta, "requests": rows(path, "requests"), "events": rows(path, "events"), "samples": rows(path, "samples")}
 
 
-def runs(pattern):
-    return [load(os.path.dirname(p)) for p in sorted(glob.glob(os.path.join(RUNS, pattern, "meta.json")))]
+def runs(pattern, root=None):
+    return [load(os.path.dirname(p)) for p in sorted(glob.glob(os.path.join(root or RUNS, pattern, "meta.json")))]
 
 
 def pct(v, p):
@@ -89,11 +92,42 @@ def replay_test(name, key):
     for r in runs(f"{name}/*"):
         at, rq = r["meta"]["extra"][key], r["requests"]
         hot = [e for e in r["events"] if e["to"] == "Hot" and e["from"] == "Starting"]
-        from datetime import datetime
         t_hot = min((datetime.fromisoformat(e["time"]).timestamp() for e in hot), default=None)
         out.append({"requests": len(rq), "failed": sum(not x["ok"] for x in rq), "retried": sum(x.get("retries", 0) > 0 for x in rq),
                     "recovery_s": t_hot - at if t_hot else None, "ttft_max": max((x["ttft"] or 0) for x in rq), "ttft_p50": pct([x["ttft"] for x in rq if x["ttft"]], 50)})
     return {**combine(out), "n": len(out), "failed_total": sum(x["failed"] for x in out), "requests_total": sum(x["requests"] for x in out)} if out else None
+
+
+def ram_stops(run):
+    """Stops that made room in RAM. For each one: did the rule have several WARM models to choose from?"""
+    out = {"stops": 0, "with_choice": 0, "popular": 0, "popular_with_choice": 0}
+    for e in run["events"]:
+        if e["to"] != "Stopping" or "needed by" not in e.get("reason", ""):
+            continue
+        t = datetime.fromisoformat(e["time"]).timestamp()
+        before = [s for s in run["samples"] if s["t"] < t - 0.05]
+        if not before:
+            continue
+        # A sample holds [state, GPU, RAM, waiting, in flight]. Models with waiting requests are never stopped.
+        choice = sum(m[0] == "Warm" and m[3] == 0 for m in before[-1]["models"].values()) > 1
+        popular = e["model"] == MOST_POPULAR
+        for k, hit in (("stops", True), ("with_choice", choice), ("popular", popular), ("popular_with_choice", popular and choice)):
+            out[k] += hit
+    return out
+
+
+def compare_rules():
+    """HOT/WARM/COLD with the earlier rule (longest unused) and the current one (least popular)."""
+    out = {}
+    for rule, root in (("old", OLD_RULE), ("new", RUNS)):
+        groups = {"exp1_bursty": runs("policies/tiered/bursty/*", root), "exp1_switching": runs("policies/tiered/switching/*", root)}
+        for t in ("3s", "15s", "45s", "120s"):
+            groups[f"sweep_{t}"] = runs(f"sweep/tiered-{t}/bursty/*", root)
+        groups["all_bursty"] = [r for g, rs in groups.items() if g != "exp1_switching" for r in rs]
+        out[rule] = {g: {**{k: v for k, v in combine([run_metrics(r) for r in rs]).items() if k in ("fast_pct", "ttft_p50", "ttft_p99", "wake_cold_p50")},
+                         "n": len(rs), "ram": {k: sum(x[k] for x in map(ram_stops, rs)) for k in ("stops", "with_choice", "popular", "popular_with_choice")}}
+                     for g, rs in groups.items() if rs}
+    return out
 
 
 def summarize():
@@ -124,6 +158,7 @@ def summarize():
         s["wake"]["all"] = {"n": len(every_wake), "wake_p50": pct(every_wake, 50), "wake_p99": pct(every_wake, 99), "wake_max": max(every_wake),
                             "ttft_p50": pct(every_ttft, 50), "ttft_p99": pct(every_ttft, 99)}
     s["podkill"], s["rollout"] = replay_test("podkill", "killed_at"), replay_test("rollout", "patched_at")
+    s["ram_rule"] = compare_rules()
     return s
 
 
