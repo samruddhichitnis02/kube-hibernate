@@ -405,7 +405,7 @@ func (w *world) makeRoom(m *Model, gpu, ram int) bool {
 }
 
 // victims lists replicas that may lose their place for m, best victim first.
-// WARM: longest unused first. HOT: idle before busy, then low priority,
+// WARM: lowest request rate first, then longest unused. HOT: idle before busy, then low priority,
 // then low request rate, then longest unused. A busy replica is protected
 // until it has been HOT for MinHot.
 func (w *world) victims(m *Model) (warm, hot []candidate) {
@@ -423,7 +423,13 @@ func (w *world) victims(m *Model) (warm, hot []candidate) {
 			}
 		}
 	}
-	sort.SliceStable(warm, func(a, b int) bool { return warm[a].r.LastUsed.Before(warm[b].r.LastUsed) })
+	sort.SliceStable(warm, func(a, b int) bool {
+		x, y := warm[a], warm[b]
+		if x.m.Rate != y.m.Rate {
+			return x.m.Rate < y.m.Rate
+		}
+		return x.r.LastUsed.Before(y.r.LastUsed)
+	})
 	sort.SliceStable(hot, func(a, b int) bool {
 		x, y := hot[a], hot[b]
 		if xb, yb := x.r.InFlight > 0, y.r.InFlight > 0; xb != yb {

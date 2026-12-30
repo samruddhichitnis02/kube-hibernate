@@ -96,7 +96,7 @@ func TestDecide(t *testing.T) {
 			model("a", busy), model("b", drainingBusy), waiting(model("c", rep("c", Warm, 0)), 0)}, nil},
 		{"a drained replica sleeps", cfg(ModeTiered), []Model{model("b", drained)}, []string{"Sleep b/b"}},
 		{"a drained replica stops without the warm tier", cfg(ModeSwap), []Model{model("b", drained)}, []string{"Stop b/b"}},
-		{"RAM pressure stops the longest unused warm model", ramCfg, []Model{
+		{"RAM pressure stops the longest unused warm model if rates are equal", ramCfg, []Model{
 			model("a", rep("a", Warm, 9*time.Second)), model("b", rep("b", Warm, 3*time.Second)), waiting(model("c"), 0)},
 			[]string{"Stop a/a"}},
 		{"RAM pressure turns a hot victim cold when nothing is warm", ramCfg, []Model{
@@ -235,5 +235,47 @@ func TestBudgetIsNeverExceeded(t *testing.T) {
 		if gpu > c.GPUBudgetMiB || ram > c.RAMBudgetMiB {
 			t.Fatalf("step %d: budget exceeded: gpu=%d ram=%d", step, gpu, ram)
 		}
+	}
+}
+
+// If CPU RAM is short, the WARM model with the lowest request rate is stopped first.
+func TestWarmVictimOrder(t *testing.T) {
+	warm := func(name string, rate float64, unused time.Duration) Model {
+		m := model(name, rep(name, Warm, unused))
+		m.Rate = rate
+		return m
+	}
+	with := func(m Model, f func(*Model)) Model { f(&m); return m }
+	cold := waiting(model("z"), 0) // needs 2500 MiB of RAM
+
+	for _, tc := range []struct {
+		name   string
+		ram    int
+		models []Model
+		exp    []string
+	}{
+		{"least popular goes first, although it was used last", 5000,
+			[]Model{warm("a", 20, 30*time.Second), warm("b", 1, time.Second), cold}, []string{"Stop b/b"}},
+		{"the order of the names does not matter", 5000,
+			[]Model{warm("a", 1, time.Second), warm("b", 20, 30*time.Second), cold}, []string{"Stop a/a"}},
+		{"same rate: longest unused goes first", 5000,
+			[]Model{warm("a", 5, 3*time.Second), warm("b", 5, 9*time.Second), cold}, []string{"Stop b/b"}},
+		{"no recent requests at all: longest unused goes first", 5000,
+			[]Model{warm("a", 0, 70*time.Second), warm("b", 0, 90*time.Second), cold}, []string{"Stop b/b"}},
+		{"three models: only the least popular one is stopped", 7500,
+			[]Model{warm("a", 12, 50*time.Second), warm("b", 3, time.Second), warm("c", 7, 40*time.Second), cold}, []string{"Stop b/b"}},
+		{"two must go: lowest rates first", 5000,
+			[]Model{warm("a", 12, 50*time.Second), warm("b", 3, time.Second), warm("c", 7, 40*time.Second), cold}, []string{"Stop b/b", "Stop c/c"}},
+		{"a model with held requests is not a victim, even if it is the least popular", 5000,
+			[]Model{warm("a", 20, 30*time.Second), with(warm("b", 1, time.Second), func(m *Model) { m.Waiting, m.OldestWait = 1, t0 }),
+				waiting(model("z"), time.Second)}, []string{"Stop a/a", "Wake b/b"}},
+		{"minReplicas protects the least popular model", 5000,
+			[]Model{warm("a", 20, 30*time.Second), with(warm("b", 1, time.Second), func(m *Model) { m.Min = 1 }), cold}, []string{"Stop a/a"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := cfg(ModeTiered)
+			c.RAMBudgetMiB = tc.ram
+			want(t, Decide(c, tc.models, t0), tc.exp...)
+		})
 	}
 }
